@@ -6,5 +6,6 @@ web/static/css/app.css
 web/vendor/
 
 .env
+.vscode
 
 graphify-out/
