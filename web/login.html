@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ورود به پنل مدیریت | رتبه‌بندی اجاره</title>
+    <link rel="stylesheet" href="/static/css/app.css" />
+  </head>
+  <body class="flex min-h-screen items-center justify-center p-4">
+    <main class="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm sm:p-8">
+      <div class="mb-7 flex items-center gap-3">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500 text-white">
+          <svg aria-hidden="true" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10h14V10" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-theme-sm text-gray-500">رتبه‌بندی اجاره</p>
+          <h1 class="text-theme-xl font-bold text-gray-800">ورود به پنل مدیریت</h1>
+        </div>
+      </div>
+      <form method="post" action="/login" class="flex flex-col gap-5">
+        <label class="text-theme-sm font-medium text-gray-700">
+          نام کاربری
+          <input type="text" name="username" dir="auto" required autofocus autocomplete="username"
+            autocapitalize="none" spellcheck="false" class="mini-input mt-1.5" />
+        </label>
+        <label class="text-theme-sm font-medium text-gray-700">
+          رمز عبور
+          <input type="password" name="password" dir="ltr" required autocomplete="current-password"
+            class="mini-input mt-1.5" />
+        </label>
+        <p role="alert" class="text-theme-sm text-error-600 empty:hidden">__ERROR__</p>
+        <button type="submit" class="h-11 rounded-lg bg-brand-500 text-theme-sm font-medium text-white transition hover:bg-brand-600">
+          ورود
+        </button>
+      </form>
+    </main>
+  </body>
+</html>

@@ -25,6 +25,9 @@ def _float(name, default):
         return default
 
 
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin").strip()
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
@@ -42,7 +45,7 @@ NOTIFY_PRICE_DROP_PCT = _float("NOTIFY_PRICE_DROP_PCT", 5)
 # حداکثر چند آگهی در هر بار اطلاع‌رسانی
 NOTIFY_MAX_ITEMS = _int("NOTIFY_MAX_ITEMS", 10)
 
-# آدرس عمومی پنل (مثل http://1.2.3.4:8420). اگر ست باشد لینک آگهی در بات به
+# آدرس عمومی لینک آگهی‌ها (مثل https://radar.example.org). اگر ست باشد لینک آگهی در بات به
 # /go/<token> پنل می‌رود که در اندروید اپ دیوار را باز می‌کند (web/app.py).
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
 

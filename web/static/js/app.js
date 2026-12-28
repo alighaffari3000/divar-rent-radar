@@ -1,5 +1,13 @@
 /* پنل جستجوی آگهی‌های اجاره — نقشه، فیلترها، جدول نتایج */
 
+async function apiFetch(url, options) {
+  const res = await fetch(url, options);
+  if (res.status === 401 && res.headers.get("WWW-Authenticate") === "Session") {
+    window.location.replace("/login");
+  }
+  return res;
+}
+
 const fa = (n) => (n == null ? "—" : n.toLocaleString("fa-IR"));
 const million = (v) => (v == null ? "—" : fa(Math.round(v / 1e6)));
 const pct = (v) => (v == null ? "—" : `${v > 0 ? "+" : ""}${fa(Math.round(v))}٪`);
@@ -118,7 +126,7 @@ function toggleShape(layer) {
   }
 }
 
-fetch("/api/district-shapes")
+apiFetch("/api/district-shapes")
   .then((res) => res.json())
   .then((shapes) => {
     districtShapes = L.geoJSON(shapes, {
@@ -201,7 +209,7 @@ function syncMetroLayer() {
   if (!show && metroRing) toggleMetroRing(metroRingFor);
 }
 
-fetch("/api/metro")
+apiFetch("/api/metro")
   .then((res) => res.json())
   .then((stations) => {
     stations.forEach((st) =>
@@ -244,7 +252,7 @@ map.addControl(
    جغرافیایی می‌ماند، برداشتن یک محله از لیست بی‌اثر بود چون کادر هنوز
    می‌پوشاندش. */
 async function selectDistrictsInPolygon(polygon) {
-  const res = await fetch("/api/districts-in-polygon", {
+  const res = await apiFetch("/api/districts-in-polygon", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ polygon }),
@@ -341,7 +349,8 @@ function districtPicker({ inputId, boxId, chipsId, stateKey, chipClass, chipBtnC
       return;
     }
     timer = setTimeout(async () => {
-      const res = await fetch(`/api/districts?q=${encodeURIComponent(q)}`);
+      const res = await apiFetch(`/api/districts?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return;
       const list = await res.json();
       suggestionBox.innerHTML = "";
       list.forEach((d) => {
@@ -523,7 +532,7 @@ form.addEventListener("submit", async (e) => {
   showTab("results");
 
   try {
-    const res = await fetch("/api/search", {
+    const res = await apiFetch("/api/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -624,12 +633,12 @@ saveBtn.onclick = async () => {
   saveBtn.disabled = true;
   try {
     const res = editing
-      ? await fetch(`/api/searches/${editing.id}`, {
+      ? await apiFetch(`/api/searches/${editing.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name, params }),
         })
-      : await fetch("/api/searches", {
+      : await apiFetch("/api/searches", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name, params }),
@@ -646,7 +655,7 @@ saveBtn.onclick = async () => {
 };
 
 async function patchSearch(id, body) {
-  const res = await fetch(`/api/searches/${id}`, {
+  const res = await apiFetch(`/api/searches/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -659,7 +668,8 @@ const ICON_BTN =
   "flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-gray-300 text-gray-500 transition dark:border-gray-700 dark:text-gray-400";
 
 async function loadSaved() {
-  const res = await fetch("/api/searches");
+  const res = await apiFetch("/api/searches");
+  if (!res.ok) return;
   const data = await res.json();
   state.searches = data.searches;
   state.missingEnv = data.missing_env;
@@ -730,7 +740,8 @@ function renderSearches() {
         // فرم در نوار کناری پر شد — دکمه «به‌روزرسانی» را جلوی چشم بیاور
         saveBtn.scrollIntoView({ behavior: "smooth", block: "center" });
       } else if (confirm(`«${s.name}» حذف شود؟`)) {
-        await fetch(`/api/searches/${s.id}`, { method: "DELETE" });
+        const res = await apiFetch(`/api/searches/${s.id}`, { method: "DELETE" });
+        if (!res.ok) return;
         if (editing && editing.id === s.id) setEditing(null);
         await loadSaved();
       }
@@ -914,11 +925,12 @@ function renderTable() {
       const kind = btn.dataset.act;
       const token = btn.dataset.token;
       if (kind === "trash") {
-        await fetch("/api/marks/trash", {
+        const res = await apiFetch("/api/marks/trash", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ token }),
         });
+        if (!res.ok) return;
         // فوری از نتایج حذف شود تا کاربر دوباره نبیندش
         state.results = state.results.filter((x) => x.token !== token);
         renderTable();
@@ -926,11 +938,12 @@ function renderTable() {
       } else {
         const r = state.results.find((x) => x.token === token);
         const on = !r?.bookmarked;
-        await fetch(on ? "/api/marks/bookmark" : `/api/marks/bookmark/${encodeURIComponent(token)}`, {
+        const res = await apiFetch(on ? "/api/marks/bookmark" : `/api/marks/bookmark/${encodeURIComponent(token)}`, {
           method: on ? "POST" : "DELETE",
           headers: { "Content-Type": "application/json" },
           body: on ? JSON.stringify({ token }) : undefined,
         });
+        if (!res.ok) return;
         if (r) r.bookmarked = on;
         renderTable();
       }
@@ -976,7 +989,7 @@ async function toggleDetail(tr, r) {
   tr.after(row);
 
   try {
-    const res = await fetch(`/api/post/${encodeURIComponent(r.token)}`);
+    const res = await apiFetch(`/api/post/${encodeURIComponent(r.token)}`);
     if (!res.ok) throw new Error("جزئیات در دسترس نیست");
     const d = await res.json();
     const f = d.fields || {};
@@ -1014,7 +1027,7 @@ async function showPhone(btn, token) {
   btn.disabled = true;
   btn.textContent = "در حال گرفتن شماره ...";
   try {
-    const res = await fetch(`/api/post/${encodeURIComponent(token)}/phone`);
+    const res = await apiFetch(`/api/post/${encodeURIComponent(token)}/phone`);
     const d = await res.json();
     if (!res.ok) throw new Error(d.detail || "شماره در دسترس نیست");
     btn.outerHTML = d.phone
@@ -1087,7 +1100,8 @@ document.querySelectorAll("#table-head th[data-sort]").forEach((th) => {
 
 async function loadCounts() {
   for (const kind of ["bookmark", "trash"]) {
-    const res = await fetch(`/api/marks/${kind}`);
+    const res = await apiFetch(`/api/marks/${kind}`);
+    if (!res.ok) return;
     const data = await res.json();
     const el = document.querySelector(`[data-count="${kind}"]`);
     if (el) el.textContent = fa(data.items.length);
@@ -1116,7 +1130,8 @@ async function showTab(tab) {
   }
 
   head.classList.add("hidden");
-  const res = await fetch(`/api/marks/${tab}`);
+  const res = await apiFetch(`/api/marks/${tab}`);
+  if (!res.ok) return;
   const { items } = await res.json();
   empty.classList.toggle("hidden", items.length > 0);
   empty.textContent =
@@ -1144,7 +1159,8 @@ async function showTab(tab) {
 
   body.querySelectorAll("[data-restore]").forEach((btn) => {
     btn.onclick = async () => {
-      await fetch(`/api/marks/${tab}/${encodeURIComponent(btn.dataset.restore)}`, { method: "DELETE" });
+      const res = await apiFetch(`/api/marks/${tab}/${encodeURIComponent(btn.dataset.restore)}`, { method: "DELETE" });
+      if (!res.ok) return;
       await loadCounts();
       showTab(tab);
     };
@@ -1180,8 +1196,8 @@ function renderBotStatus(s) {
 
 async function loadSettings() {
   try {
-    const res = await fetch("/api/settings");
-    renderBotStatus(await res.json());
+    const res = await apiFetch("/api/settings");
+    if (res.ok) renderBotStatus(await res.json());
   } catch {
     botStatus.textContent = "";
   }
@@ -1192,12 +1208,12 @@ async function saveSettings() {
     interval_minutes: Number(setInterval_.value) || null,
     score_threshold: Number(setThreshold.value),
   };
-  const res = await fetch("/api/settings", {
+  const res = await apiFetch("/api/settings", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  renderBotStatus(await res.json());
+  if (res.ok) renderBotStatus(await res.json());
 }
 
 setInterval_.addEventListener("change", saveSettings);
