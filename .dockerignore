@@ -1,0 +1,16 @@
+# Only send source files and bundled data to the builder.
+**
+!package.json
+!package-lock.json
+!requirements.txt
+!divar_rent_radar/*.py
+!data/districts_tehran.json
+!data/district_shapes_tehran.json
+!data/metro_tehran.json
+!data/divar_filter_schema.json
+!web/*.py
+!web/*.html
+!web/static/index.html
+!web/static/css/style.css
+!web/static/js/*.js
+!web/static/fonts/*.woff2

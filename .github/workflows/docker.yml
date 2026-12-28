@@ -1,0 +1,103 @@
+name: Docker image
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request' || (!github.event.deleted && (github.ref_type == 'branch' || github.event.created))
+    runs-on: ubuntu-latest
+    outputs:
+      tested: ${{ steps.test.outcome }}
+      tags: ${{ steps.meta.outputs.tags }}
+      labels: ${{ steps.meta.outputs.labels }}
+      image: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+      - name: Build and test the panel and bot without contacting Telegram
+        id: test
+        # For an invalid v* tag, metadata-action only generates the fallback SHA tag.
+        if: github.event_name == 'pull_request' || !startsWith(steps.meta.outputs.version, 'sha-')
+        run: |
+          docker compose --profile bot config --quiet
+          docker compose up --build --wait --wait-timeout 60
+          docker compose run --rm -T bot python - <<'PY'
+          from divar_rent_radar import bot, geo
+          from divar_rent_radar.store import Store
+
+          assert geo.load_metro()
+          with Store() as store:
+              store.all_settings()
+          PY
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && needs.check.outputs.tested == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ needs.check.outputs.tags }}
+          labels: ${{ needs.check.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    needs: [check, publish]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          IMAGE: ${{ needs.check.outputs.image }}
+        run: |
+          if gh release view -- "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists."
+            exit 0
+          fi
+          flags=()
+          if [[ ${GITHUB_REF_NAME%%+*} == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create --verify-tag --generate-notes "${flags[@]}" \
+            --notes "Pull the image with \`docker pull $IMAGE\`." -- "$GITHUB_REF_NAME"

@@ -34,6 +34,43 @@ rate is configurable; original `deposit` and `monthly_rent` are never overwritte
 Then it divides by floor area, compares against the median of the same search, and
 scores each listing 0–100 with a visible breakdown.
 
+## Docker
+
+With [Docker Compose 2.24+](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/#use-the-env_file-attribute), run this from the project root.
+
+```bash
+docker compose up --build --wait
+```
+
+Open <http://127.0.0.1:8420>. The panel listens on localhost only. Set `RADAR_PORT`
+in `.env` to use a different host port. Compose reads `.env` at runtime if present.
+For a proxy on the host, set `DIVAR_PROXY` to an address reachable from the
+container, such as `socks5h://host.docker.internal:1080` on Docker Desktop.
+
+To also run the Telegram bot, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`
+in `.env` and run `docker compose --profile bot up --build -d`. Both services use
+the same image and share a new SQLite database in the `radar-data` volume. Your
+local `data/divar.db` stays separate. Stop both with `docker compose --profile bot down`.
+The database survives restarts and rebuilds. Adding `-v` deletes it.
+
+### Prebuilt image
+
+Pull requests build and test the image. Pushes to `master` publish `latest` to GHCR.
+Each published image also has a `sha-<short commit>` tag and supports Linux AMD64 and ARM64.
+
+Releases require a new [SemVer](https://semver.org/) tag prefixed with `v`.
+For example, `v1.2.3` publishes the GHCR tags `1.2.3`, `1.2` and `1`.
+After the image push succeeds, GitHub Actions creates the `v1.2.3` release
+with generated notes and a pull command. A prerelease like `v1.2.3-rc.1` publishes
+`1.2.3-rc.1` and the SHA tag, leaving the major and minor tags unchanged.
+Image versions omit build metadata such as `+build.7`. Tags like `1.2.3`, `v1`
+and `v1.02.3` are ignored.
+
+Once the package is [available to your account or public](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry),
+set `RADAR_IMAGE=ghcr.io/alighaffari3000/divar-rent-radar:latest` in `.env` and
+run `docker compose up --pull always --no-build -d`. For a fork, use its lowercase
+owner and repository name.
+
 ## Setup
 
 ```bash
@@ -194,6 +231,46 @@ Kenar API. Do not make the panel public and do not raise the request rate.
 
 بعد بر متراژ تقسیم می‌شود، با median همان جستجو مقایسه می‌شود، و هر آگهی امتیاز
 ۰ تا ۱۰۰ می‌گیرد با تفکیک قابل دیدن.
+
+## اجرا با Docker
+
+با Docker Compose نسخه‌ی ۲٫۲۴ یا جدیدتر، از ریشه‌ی پروژه اجرا کنید.
+
+```bash
+docker compose up --build --wait
+```
+
+پنل را در <http://127.0.0.1:8420> باز کنید. پنل فقط روی localhost در دسترس است.
+برای تغییر پورت میزبان، `RADAR_PORT` را در `.env` بگذارید. اگر این فایل وجود
+داشته باشد، Compose آن را هنگام اجرا می‌خواند. برای پراکسی روی میزبان، در
+`DIVAR_PROXY` آدرسی بگذارید که از داخل کانتینر در دسترس باشد، مثلاً
+`socks5h://host.docker.internal:1080` در Docker Desktop.
+
+برای اجرای بات تلگرام در کنار پنل، `TELEGRAM_BOT_TOKEN` و `TELEGRAM_CHAT_ID` را
+در `.env` تنظیم کنید و `docker compose --profile bot up --build -d` را اجرا کنید.
+هر دو سرویس از یک ایمیج و یک دیتابیس SQLite جدید در والیوم `radar-data` استفاده
+می‌کنند. فایل محلی `data/divar.db` جدا می‌ماند. برای توقف هر دو سرویس از
+`docker compose --profile bot down` استفاده کنید. دیتابیس با توقف و ساخت مجدد
+کانتینرها حفظ می‌شود. افزودن `-v` آن را حذف می‌کند.
+
+### ایمیج آماده
+
+در هر پول‌ریکوئست، ایمیج ساخته و آزمایش می‌شود. با پوش روی `master`، ایمیج با
+تگ `latest` در GHCR منتشر می‌شود. هر ایمیج یک تگ بر پایه‌ی شناسه‌ی کوتاه کامیت هم دارد و روی
+لینوکس AMD64 و ARM64 اجرا می‌شود.
+
+برای انتشار نسخه، یک تگ جدید مطابق [SemVer](https://semver.org/) با پیشوند `v`
+پوش کنید. برای نمونه، تگ `v1.2.3` ایمیج را با تگ‌های `1.2.3`، `1.2` و `1` در GHCR
+منتشر می‌کند. پس از انتشار موفق ایمیج، GitHub Actions نسخه‌ی `v1.2.3` را با
+توضیحات خودکار و دستور دریافت ایمیج منتشر می‌کند. برای نسخه‌ی آزمایشی مثل
+`v1.2.3-rc.1` فقط تگ‌های `1.2.3-rc.1` و شناسه‌ی کامیت منتشر می‌شوند.
+اطلاعات ساخت مثل `+build.7` از تگ ایمیج حذف می‌شود. تگ‌هایی مثل `1.2.3`،
+`v1` و `v1.02.3` نادیده گرفته می‌شوند.
+
+پس از انتشار و دریافت دسترسی، در `.env` مقدار
+`RADAR_IMAGE=ghcr.io/alighaffari3000/divar-rent-radar:latest` را بگذارید و
+`docker compose up --pull always --no-build -d` را اجرا کنید. برای فورک، نام
+مالک و مخزن خودتان را با حروف کوچک جایگزین کنید.
 
 ## راه‌اندازی
 

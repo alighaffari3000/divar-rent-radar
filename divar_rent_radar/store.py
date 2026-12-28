@@ -10,8 +10,8 @@ import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
 
-DEFAULT_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "divar.db")
+_DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+DEFAULT_PATH = os.path.join(os.environ.get("RADAR_DB_DIR") or _DATA_DIR, "divar.db")
 
 DETAIL_TTL_DAYS = 7  # متراژ و سال ساخت عوض نمی‌شوند؛ قیمت از لیست می‌آید
 
