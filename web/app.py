@@ -20,11 +20,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from divar_rent_radar import config, geo, search  # noqa: E402
 from divar_rent_radar.store import Store  # noqa: E402
+from web import auth  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
 
 app = FastAPI(title="رتبه‌بندی آگهی‌های اجاره دیوار")
+app.middleware("http")(auth.require_admin)
+app.include_router(auth.router)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 # محدودیت نرخ دیوار روی IP ماست، نه روی کاربر — پس در هر لحظه یک جستجو

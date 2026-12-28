@@ -397,7 +397,7 @@
                 <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">
+            <h2 class="ml-auto mr-3 text-base sm:text-lg xl:mr-0 font-semibold text-gray-800 dark:text-white/90">
               جستجوی محدوده‌ای
             </h2>
             <button @click.prevent="darkMode = !darkMode"
@@ -409,6 +409,15 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
               </svg>
             </button>
+            <form action="/logout" method="post" class="mr-2">
+              <button type="submit"
+                class="flex h-10 items-center gap-2 rounded-lg border border-gray-200 px-3 text-theme-sm font-medium text-gray-600 transition hover:border-error-500 hover:text-error-500 dark:border-gray-800 dark:text-gray-400">
+                خروج
+                <svg aria-hidden="true" class="hidden h-5 w-5 sm:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5M14 12H3m5-5-5 5 5 5" />
+                </svg>
+              </button>
+            </form>
           </div>
         </header>
 

@@ -17,6 +17,7 @@
 
 @import "tailwindcss" source(none);
 @source "../index.html";
+@source "../../login.html";
 @source "../js/**/*.js";
 @plugin "@tailwindcss/forms";
 

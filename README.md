@@ -36,15 +36,26 @@ scores each listing 0–100 with a visible breakdown.
 
 ## Setup
 
+The web panel has one admin account and no registration. Set `ADMIN_PASSWORD`
+to a long, unique password in the environment or in a private `.env` file at the
+project root. Set `ADMIN_USERNAME` to change the default username (`admin`).
+You can copy `.env.example` if you don't already have a `.env` file. The panel
+stays locked if either value is blank. The CLI and Telegram bot work without them.
+
 ```bash
-pip install requests fastapi uvicorn python-dotenv python-telegram-bot pillow
+pip install -r requirements.txt
 npm install
 npm run css
 python -m uvicorn web.app:app --port 8420
 ```
 
-Then open <http://localhost:8420>. While working on the UI, keep `npm run css:watch`
-running alongside.
+Log in at <http://localhost:8420>. Use one Uvicorn worker. Sessions live in memory
+for up to 12 hours and end on logout or restart. Restart after changing credentials.
+For UI development, keep `npm run css:watch` running alongside the server.
+
+Keep the panel private. For remote access, use HTTPS and forward the original
+host and scheme through a trusted reverse proxy. Only the Telegram listing links
+(`/go/{token}`) need to be publicly reachable if you set `PUBLIC_URL`.
 
 ## Web panel
 
@@ -197,15 +208,28 @@ Kenar API. Do not make the panel public and do not raise the request rate.
 
 ## راه‌اندازی
 
+پنل وب یک حساب مدیر دارد و ثبت‌نام ندارد. برای `ADMIN_PASSWORD` یک رمز طولانی و
+یکتا در متغیرهای محیطی یا فایل خصوصی `.env` در ریشه‌ی پروژه بگذارید. نام کاربری
+پیش‌فرض `admin` است و با `ADMIN_USERNAME` تغییر می‌کند. اگر فایل `.env` ندارید،
+می‌توانید از `.env.example` کپی بگیرید. اگر هر یک از دو مقدار خالی باشد، پنل
+قفل می‌ماند. خط فرمان و بات تلگرام به این دو متغیر نیازی ندارند.
+
 ```bash
-pip install requests fastapi uvicorn python-dotenv python-telegram-bot pillow
+pip install -r requirements.txt
 npm install
 npm run css
 python -m uvicorn web.app:app --port 8420
 ```
 
-سپس <http://localhost:8420>. هنگام کار روی ظاهر، `npm run css:watch` را کنارش باز
-بگذارید.
+در <http://localhost:8420> وارد شوید. Uvicorn را با یک worker اجرا کنید.
+نشست‌ها حداکثر ۱۲ ساعت در حافظه می‌مانند و با خروج یا راه‌اندازی مجدد باطل می‌شوند.
+پس از تغییر نام کاربری یا رمز، سرور را دوباره اجرا کنید. هنگام کار روی ظاهر،
+`npm run css:watch` را کنارش باز بگذارید.
+
+پنل را خصوصی نگه دارید. برای دسترسی از راه دور، از HTTPS استفاده کنید و دامنه و
+پروتکل اصلی درخواست را از طریق یک پراکسی معکوس مورد اعتماد به سرور بفرستید.
+اگر `PUBLIC_URL` را تنظیم کرده‌اید، فقط مسیر لینک آگهی‌های تلگرام (`/go/{token}`)
+باید از بیرون در دسترس باشد.
 
 ## پنل وب
 
